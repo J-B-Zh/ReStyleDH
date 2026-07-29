@@ -62,18 +62,6 @@ make cave style explicit and intervenable.
 Dataset access, preprocessing scripts, and usage terms will be announced with
 the code release.
 
-## Main Results
-
-ReStyleDH is evaluated on nine caves under three degradation ratios. The method
-achieves the best FID and LPIPS across all reported mask ratios while maintaining
-competitive inference efficiency.
-
-| Mask ratio | PSNR (higher is better) | SSIM (higher is better) | FID (lower is better) | LPIPS (lower is better) |
-| --- | ---: | ---: | ---: | ---: |
-| 1%-20% | **26.59** | 0.8695 | **31.26** | **0.0693** |
-| 20%-40% | **25.15** | 0.7883 | **33.93** | **0.1053** |
-| 40%-60% | **20.56** | **0.6134** | **75.90** | **0.2272** |
-
 In a study with 20 domain specialists, ReStyleDH obtains a **41.3% confusion
 rate** on synthetic degradations and a **25.5% best rate** on real-world degraded
 murals.
@@ -103,14 +91,6 @@ If this work is useful for your research, please cite:
   doi       = {10.1145/3767308.3835976}
 }
 ```
-
-## Contact
-
-For questions about the paper or the future code release, please contact:
-
-- Jibao Zhang: [zhjibao2025@lzu.edu.cn](mailto:zhjibao2025@lzu.edu.cn)
-- Dong Liang: [liangdong@nuaa.edu.cn](mailto:liangdong@nuaa.edu.cn)
-- Kun Zhan: [kzhan@lzu.edu.cn](mailto:kzhan@lzu.edu.cn)
 
 ## License
 
