@@ -8,11 +8,6 @@ Official repository for **"Causal Deconfounding for Cross-Cave Style-Aware
 Dunhuang Mural Restoration"**, accepted by the 34th ACM International
 Conference on Multimedia (**ACM MM 2026**).
 
-**Jibao Zhang**, **Dong Liang** (corresponding author), and **Kun Zhan**
-
-> The source code, trained models, and data preparation instructions are being
-> organized and will be released in this repository.
-
 ## Overview
 
 Dunhuang murals exhibit substantial stylistic variation across caves, periods,
