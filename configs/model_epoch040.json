@@ -1,0 +1,23 @@
+{
+  "base_channels": 96,
+  "depths": [
+    2,
+    2,
+    2,
+    2
+  ],
+  "graph_topk": 8,
+  "graph_node_size": 256,
+  "teacher_channels": 384,
+  "graph_layout": "tiles256_conv1_v1",
+  "graph_node_representation": "conv_node",
+  "graph_context_candidates": "all",
+  "graph_neighbor_ratio": 0.5,
+  "global_conv": true,
+  "dual_ffc": true,
+  "ffc_bridge_dim": 128,
+  "ffc_pair_skip": true,
+  "style_mode": "cave_center_global",
+  "cgi_si_skip": true,
+  "io_architecture": "original"
+}

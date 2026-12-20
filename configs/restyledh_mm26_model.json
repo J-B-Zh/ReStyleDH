@@ -1,0 +1,20 @@
+{
+  "base_channels": 96,
+  "depths": [
+    2,
+    2,
+    2,
+    2
+  ],
+  "graph_topk": 8,
+  "graph_node_size": 32,
+  "teacher_channels": 384,
+  "graph_layout": "feature_grid_v1",
+  "graph_node_representation": "vector",
+  "graph_context_candidates": "intact",
+  "global_conv": false,
+  "dual_ffc": false,
+  "style_mode": "reference",
+  "cgi_si_skip": false,
+  "io_architecture": "patchify"
+}

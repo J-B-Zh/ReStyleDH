@@ -1,0 +1,33 @@
+import os
+import imageio.v2 as imageio
+import numpy as np
+
+
+def tensor2im(image_tensor, bytes=255.0, imtype=np.uint8):
+    if image_tensor.dim() == 3:
+        image_numpy = image_tensor.cpu().float().numpy()
+    else:
+        image_numpy = image_tensor[0].cpu().float().numpy()
+    image_numpy = (np.transpose(image_numpy, (1, 2, 0)) + 1) / 2.0 * bytes
+
+    return np.clip(image_numpy, 0, bytes).astype(imtype)
+
+
+def save_image(image_numpy, image_path):
+    if image_numpy.shape[2] == 1:
+        image_numpy = image_numpy.reshape(image_numpy.shape[0], image_numpy.shape[1])
+
+    imageio.imwrite(image_path, image_numpy)
+
+
+def mkdirs(paths):
+    if isinstance(paths, list) and not isinstance(paths, str):
+        for path in paths:
+            mkdir(path)
+    else:
+        mkdir(paths)
+
+
+def mkdir(path):
+    if not os.path.exists(path):
+        os.makedirs(path)

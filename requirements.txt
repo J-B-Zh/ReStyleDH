@@ -1,0 +1,20 @@
+# Validated versions: torch 2.5.1 / torchvision 0.20.1 / timm 1.0.30.
+# Install a matching torch/torchvision pair for your CUDA driver separately.
+torch>=2.5,<2.6
+torchvision>=0.20,<0.21
+timm==1.0.30
+einops>=0.8
+numpy>=1.26
+Pillow>=10
+opencv-python>=4.8
+imageio>=2.34
+dominate>=2.9
+pytest>=8
+omegaconf>=2.3
+PyYAML>=6
+scipy>=1.10
+scikit-image>=0.22
+kornia>=0.7
+six>=1.16
+tqdm>=4.66
+# Optional dashboard: visdom. Also install dependencies of your local DINO-v2 source.
