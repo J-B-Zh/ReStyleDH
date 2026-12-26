@@ -54,8 +54,17 @@ class SwinTransformerBlock(nn.Module):
 
         self.register_buffer("attn_mask", attn_mask)
 
-    def forward(self, x):
-        H, W = self.input_resolution
+    def forward(self, x, resolution=None):
+        H, W = resolution or self.input_resolution
+        mask = self.attn_mask
+        if self.shift_size and (H, W) != self.input_resolution:
+            rows = torch.arange(H, device=x.device)
+            cols = torch.arange(W, device=x.device)
+            def regions(pos, length):
+                return (pos >= length - self.window_size).int() + (pos >= length - self.shift_size).int()
+            labels = 3 * regions(rows, H)[:, None] + regions(cols, W)[None, :]
+            windows = window_partition(labels[None, :, :, None], self.window_size).flatten(1)
+            mask = (windows[:, :, None] != windows[:, None, :]).to(x.dtype) * -100.
         B, L, C = x.shape
         assert L == H * W, "input feature has wrong size"
 
@@ -71,7 +80,7 @@ class SwinTransformerBlock(nn.Module):
         x_windows = window_partition(shifted_x, self.window_size)
         x_windows = x_windows.view(-1, self.window_size * self.window_size, C)
 
-        attn_windows = self.attn(x_windows, mask=self.attn_mask)
+        attn_windows = self.attn(x_windows, mask=mask)
 
         attn_windows = attn_windows.view(-1, self.window_size, self.window_size, C)
         shifted_x = window_reverse(attn_windows, self.window_size, H, W)

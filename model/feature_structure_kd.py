@@ -59,6 +59,8 @@ class LamaFeatureTeacher(nn.Module):
         up = [i for i, m in enumerate(layers) if isinstance(m, nn.ConvTranspose2d)]
         if not blocks or len(up) < 2:
             raise ValueError('Unsupported LaMa layout: FFC residual blocks and decoder upsampling required')
+        if tuple(ffc_blocks) == (-1,):
+            ffc_blocks = (len(blocks) - 1,)
         if not ffc_blocks or any(i < 0 or i >= len(blocks) for i in ffc_blocks):
             raise ValueError(f'ffc_blocks must index the {len(blocks)} actual residual blocks')
         if not decoder_stages or any(i < 0 or i >= len(up)-1 for i in decoder_stages):

@@ -42,12 +42,12 @@ def atomic_save(state, path):
             temporary.unlink()
 
 
-def load_bundle(path):
+def load_bundle(path, *, mmap=False):
     path = Path(path)
     if not path.is_file():
         raise FileNotFoundError(f'Full ReStyleDH checkpoint not found: {path}. '
                                 'Old partially matching *_net_G.pth files cannot resume this architecture.')
-    state = torch.load(path, map_location='cpu', weights_only=False)
+    state = torch.load(path, map_location='cpu', weights_only=False, mmap=mmap)
     if not isinstance(state, dict) or state.get('schema') != SCHEMA:
         raise ValueError('Not a compatible ReStyleDH training checkpoint; partial loading is disabled')
     return state

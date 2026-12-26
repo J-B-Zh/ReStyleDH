@@ -6,7 +6,6 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import numpy as np
 from PIL import Image
 import torch
-from dataloader.data_loader import load_valid_region_mask
 from model.cave_centers import CaveStyleCenters
 from model.restyle import ReStyleGenerator
 from model.style_reference import FrozenStyleEncoder
@@ -15,34 +14,53 @@ from util.checkpoint import load_bundle
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--checkpoint',required=True)
+    p.add_argument('--checkpoint',default=str(Path(__file__).resolve().parents[1]/'checkpoints/epoch_040_training.pth'))
     p.add_argument('--image',required=True)
     p.add_argument('--mask',required=True)
     p.add_argument('--output',required=True)
-    p.add_argument('--weights',default='./external/weights')
-    p.add_argument('--device',default='cuda:0')
+    p.add_argument('--weights',default=str(Path(__file__).resolve().parents[1]/'external/weights'))
+    p.add_argument('--bank',type=Path)
+    p.add_argument('--device',default='cuda:0' if torch.cuda.is_available() else 'cpu')
+    p.add_argument('--tile-batch-size',type=int,default=2)
     p.add_argument('--save-g',action='store_true',help='Also save full generator prediction g.png and explicit composite out.png')
     a=p.parse_args();torch.set_num_threads(4)
-    output=Path(a.output);output.mkdir(parents=True,exist_ok=False)
-    state=load_bundle(a.checkpoint)
+    output=Path(a.output)
+    if output.exists():raise FileExistsError(output)
+    if a.tile_batch_size < 1:raise ValueError('Invalid tile batch size')
+    state=load_bundle(a.checkpoint,mmap=True)
+    paper=state.get('architecture')=='restyledh-paper-v1'
     removed_si=state['generator_config'].get('remove_si',False)
-    if state['generator_config'].get('style_mode') not in ('cave_center_global','none'):
+    if not paper and state['generator_config'].get('style_mode') not in ('cave_center_global','none'):
         raise ValueError('Expected a cave-center/global SI checkpoint')
-    model=ReStyleGenerator(**state['generator_config'],activation_checkpointing=False).to(a.device)
+    if paper:
+        from model.paper import PaperGenerator
+        model=PaperGenerator(**state['generator_config']).to(a.device)
+    else:
+        model=ReStyleGenerator(**state['generator_config'],activation_checkpointing=False,
+                               tile_batch_size=a.tile_batch_size).to(a.device)
     model.load_state_dict(state['G'],strict=True);model.requires_grad_(False).eval()
     if removed_si:
         encoder=bank=None;temperature=None
     else:
-        encoder=FrozenStyleEncoder(a.weights).to(a.device)
+        if paper:
+            from model.paper_style import PaperStyleEncoder
+            encoder=PaperStyleEncoder(a.weights).to(a.device)
+        elif state['style_signature']['encoder']=='ade20k-resnet50dilated':
+            from model.legacy_style import ADEStyleEncoder
+            encoder=ADEStyleEncoder(a.weights).to(a.device)
+        else:
+            encoder=FrozenStyleEncoder(a.weights).to(a.device)
         if encoder.signature!=state['style_signature']:raise ValueError('Wrong style encoder')
-        bank=CaveStyleCenters(state['style_center_bank'],encoder.signature).to(a.device)
+        bank=CaveStyleCenters(a.bank or state['style_center_bank'],encoder.signature).to(a.device)
+        if paper and bank.metadata.get('prototype_type')!='spherical':
+            raise ValueError('Paper models require spherical prototypes')
         temperature=state['training_config']['cave_center_style']['temperature']
         if bank.aggregation_divisor!=state['training_config']['cave_center_style'].get('aggregation_divisor',1.):
             raise ValueError('Checkpoint center aggregation settings differ')
     with Image.open(a.image) as image:original=np.array(image.convert('RGB'))
     h,w=original.shape[:2]
-    valid=load_valid_region_mask(a.mask,(w,h))
-    hole=valid[0].numpy()==0
+    with Image.open(a.mask) as source:
+        hole=np.asarray(source.convert('RGB').resize((w,h),Image.Resampling.NEAREST)).any(axis=2)
     pad_h,pad_w=-h%256,-w%256
     padded=np.pad(original,((0,pad_h),(0,pad_w),(0,0)),mode='reflect')
     mask=np.pad(hole,((0,pad_h),(0,pad_w)),mode='reflect')
@@ -60,6 +78,7 @@ def main():
     generated=(prediction*255).round().astype(np.uint8)
     result=original.copy();result[hole]=generated[hole]
     assert np.array_equal(result[~hole],original[~hole])
+    output.mkdir(parents=True,exist_ok=False)
     Image.fromarray(result).save(output/'result.png')
     if a.save_g:
         Image.fromarray(generated).save(output/'g.png')
@@ -69,7 +88,9 @@ def main():
         checkpoint_epoch=state['epoch']+int(state['sample_offset']>0),sample_offset=state['sample_offset'],
         input_image=a.image,input_mask=a.mask,
         original_size_wh=[w,h],padded_size_wh=[w+pad_w,h+pad_h],
-        teacher_loaded=False,style_bank_from_checkpoint=bank is not None,si_removed=removed_si,
+        architecture=state.get('architecture','legacy'),style_signature=state['style_signature'],
+        teacher_loaded=False,style_bank_from_checkpoint=bank is not None and not a.bank,si_removed=removed_si,
+        external_bank=str(a.bank) if a.bank else None,
         centers_per_cave=bank.clusters_per_cave if bank is not None else 0,total_centers=len(bank.center_names) if bank is not None else 0,
         center_aggregation_divisor=bank.aggregation_divisor if bank is not None else None,
         full_generator_output_saved=a.save_g,full_generator_output='g.png' if a.save_g else None,

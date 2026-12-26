@@ -1,0 +1,27 @@
+{
+  "seed": 2026,
+  "images": "./data/seen_train",
+  "seen_caves": [9, 14, 45, 112],
+  "clusters_per_cave": 4,
+  "masks": "./data/masks",
+  "exclude": "./data/test",
+  "weights": "./external/weights",
+  "teacher": "./external/weights/big-lama",
+  "bank": "./checkpoints/paper/seen.pt",
+  "output": "./checkpoints/paper",
+  "prompt_epochs": 50,
+  "epochs": 300,
+  "batch_size": 16,
+  "learning_rate": 0.0002,
+  "temperature": 0.07,
+  "levels": 2,
+  "prompts": 2,
+  "overlap_weight": 0.1,
+  "workers": 2,
+  "save_every": 10,
+  "generator": {
+    "base_channels": 96,
+    "depths": [2, 2, 2, 2],
+    "micro_batch": 1
+  }
+}

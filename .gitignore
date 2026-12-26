@@ -1,0 +1,16 @@
+__pycache__/
+.pytest_cache/
+*.pyc
+checkpoints/
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+*.onnx
+*.pth.tar
+*.pt.tmp
+*.pth.tmp
+external/weights/
+external/features/
+data/
+results/

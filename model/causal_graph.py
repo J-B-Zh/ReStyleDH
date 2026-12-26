@@ -34,11 +34,11 @@ class CausalGraphInference(nn.Module):
 
     def _aggregate(self, query, context, neighbors):
         logits, indices = (query @ context.T).topk(neighbors, dim=1)
-        probability = logits.softmax(dim=1).unsqueeze(-1)
-        edges = (1 - probability) * query[:, None] + probability * context[indices]
-        affine = self.edge_affine(edges.transpose(1, 2)).transpose(1, 2)
+        weights = logits.new_zeros(len(query), len(context)).scatter(1, indices, logits.softmax(dim=1))
+        edge_sum = (neighbors - 1) * query + weights @ context
+        affine = F.linear(edge_sum, self.edge_affine.weight.squeeze(-1), neighbors * self.edge_affine.bias)
         alpha, beta = affine.chunk(2, -1)
-        updated = self.output((alpha * self.norm(query)[:, None] + beta).sum(1))
+        updated = self.output(alpha * self.norm(query) + beta)
         return updated, logits, indices
 
     @staticmethod

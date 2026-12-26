@@ -8,8 +8,8 @@ SCHEMA = 'restyledh-cave-centers-v2'
 
 
 def mean_cave_features(features):
-    if features.ndim != 2 or features.shape[1] != 2048 or not len(features):
-        raise ValueError('Expected a nonempty [N,2048] cave feature bank')
+    if features.ndim != 2 or features.shape[1] not in (100, 2048) or not len(features):
+        raise ValueError('Expected a nonempty matrix of style descriptors')
     if not torch.isfinite(features).all():
         raise ValueError('Non-finite cave features')
     return (features.double().sum(0) / len(features)).float()
@@ -47,7 +47,7 @@ def cluster_cave_features(features, clusters=4, seed=2026, n_init=8, max_iter=10
                 counts[donor]-=1;counts[empty]+=1
             if previous is not None and torch.equal(labels,previous):
                 converged=True;break
-            sums=torch.zeros(clusters,2048).index_add_(0,labels,unit)
+            sums=unit.new_zeros(clusters,unit.shape[1]).index_add_(0,labels,unit)
             if (sums.norm(dim=1)==0).any():
                 for index in (sums.norm(dim=1)==0).nonzero(as_tuple=True)[0].tolist():
                     sums[index]=unit[(labels==index).nonzero(as_tuple=True)[0][0]]
@@ -73,7 +73,8 @@ class CaveStyleCenters(nn.Module):
             raise ValueError('Style center bank uses a different encoder')
         centers = payload['centers'].detach().float().clone()
         self.caves = list(payload['caves'])
-        if centers.ndim!=3 or centers.shape[0]!=len(self.caves) or centers.shape[2]!=2048 or centers.shape[1]<1 or not self.caves or len(set(self.caves)) != len(self.caves):
+        width = 100 if payload['encoder_signature'].get('encoder') == 'jackson_style_predictor' else 2048
+        if centers.ndim!=3 or centers.shape[0]!=len(self.caves) or centers.shape[2]!=width or centers.shape[1]<1 or not self.caves or len(set(self.caves)) != len(self.caves):
             raise ValueError('Invalid cave center names/shapes')
         if not torch.isfinite(centers).all() or (centers.norm(dim=2) == 0).any():
             raise ValueError('Invalid/zero cave centers')
@@ -101,8 +102,8 @@ class CaveStyleCenters(nn.Module):
         return weights.reshape(len(weights),len(self.caves),self.clusters_per_cave).sum(-1)
 
     def forward(self, query, temperature=.07):
-        if not math.isfinite(temperature) or temperature <= 0 or query.ndim != 2 or query.shape[1] != 2048:
-            raise ValueError('Expected [B,2048] queries and a positive temperature')
+        if not math.isfinite(temperature) or temperature <= 0 or query.ndim != 2 or query.shape[1] != self.centers.size(-1):
+            raise ValueError('Style query width must match the bank and temperature must be positive')
         if not torch.isfinite(query).all():
             raise ValueError('Non-finite style query')
         centers=self.centers.flatten(0,1)
